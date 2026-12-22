@@ -406,6 +406,8 @@ import { createHttpSearchProvider } from '@chakra-docs/search/client';
 
 Use `records={manifest.search}` instead for small, local-only sites. When a result points to a heading record, the `route` includes the hash so the app can navigate directly to that section.
 
+Set `shortcut` to change or remove the keyboard shortcut and its label, and `getResultBadge` to choose each result's badge. To open search from other buttons, wrap the app in `DocsSearchProvider` and call `useDocsSearch().open()`. See [Search](/docs/search#opening-search-from-anywhere).
+
 ## DocsVersionSelect
 
 `DocsVersionSelect` scopes by collection but is presented as a version switcher. Use collection names such as `Latest`, `v3`, or `v2` when collections represent docs versions.

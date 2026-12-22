@@ -173,6 +173,54 @@ the existing `chakraDocsSearch` slot recipe or per-instance slot props. The
 preserve the component's roles, IDs, focus handlers, and scroll container when
 composing overrides.
 
+## Opening search from anywhere
+
+Wrap your app in `DocsSearchProvider`, render `DocsSearch` once, and open it from
+any other component with `useDocsSearch()`:
+
+```tsx
+import {
+  DocsSearch,
+  DocsSearchProvider,
+  useDocsSearch,
+} from '@chakra-docs/chakra';
+
+function NotFoundSearch() {
+  const { open } = useDocsSearch();
+  return <Button onClick={open}>Search the docs</Button>;
+}
+
+<DocsSearchProvider>
+  <Header search={<DocsSearch searchProvider={searchProvider} />} />
+  <NotFoundSearch />
+</DocsSearchProvider>;
+```
+
+- Closing the dialog returns focus to the button that opened it.
+- The provider has one keyboard listener. If several `DocsSearch` components are
+  inside it, the shortcut and `open()` use the first one mounted that has
+  something to search. Each trigger still opens its own dialog.
+- `open()` does nothing when no `DocsSearch` is mounted or a search is already
+  open. `useDocsSearch()` throws outside a provider.
+
+The provider is optional, and `DocsSearch` works the same without it. Don't
+confuse this component with the `DocsSearchProvider` function type in
+`@chakra-docs/search`, which describes the `searchProvider` prop.
+
+## Result badges
+
+Each result shows its first tag as a badge. Pass `getResultBadge` to choose
+something else, or return nothing to omit it:
+
+```tsx
+<DocsSearch
+  records={manifest.search}
+  getResultBadge={(record) =>
+    record.collectionId === 'blog' ? 'Blog' : record.tags?.[0]
+  }
+/>
+```
+
 ## Collection scoping
 
 `DocsSearch` can scope records to one collection or a set of collections. This lets a version selector drive search when versions are represented as collections.
@@ -196,6 +244,22 @@ composing overrides.
 ## Keyboard shortcut
 
 The search dialog listens for `Command+K` and `Ctrl+K`. When the dialog opens, the input receives focus. Arrow keys move through results and Enter opens the active result.
+
+The trigger shows `⌘K` on Apple platforms and `Ctrl K` elsewhere. The server
+renders `⌘K`, and the browser corrects it once hydration finishes, so the markup
+always agrees.
+
+Use `shortcut` to change the key and its label together, or `false` to remove
+both:
+
+```tsx
+<DocsSearch records={manifest.search} shortcut="mod+shift+f" />
+<DocsSearch records={manifest.search} shortcut="/" />
+<DocsSearch records={manifest.search} shortcut={false} />
+```
+
+`mod` means Command or Control. It combines with a letter, a slash, or Shift and
+a letter. A plain `/` is ignored while the reader is typing in a field.
 
 Heading results use the same route contract as page results, so selecting one can deep-link directly to a section such as `/docs/components#docslayout`.
 

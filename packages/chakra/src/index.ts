@@ -55,7 +55,16 @@ import { emitAnalytics } from './analytics.js';
 import { defaultLabels, useDocsConfig } from './docs-context.js';
 import { CodeBlock } from './code-block.js';
 import type { CodeBlockProps } from './code-block.js';
-export { DocsProvider, useDocsConfig } from './provider.js';
+export {
+  DocsProvider,
+  DocsSearchProvider,
+  useDocsConfig,
+  useDocsSearch,
+} from './provider.js';
+export type {
+  DocsSearchControls,
+  DocsSearchProviderProps,
+} from './provider.js';
 export { CodeBlock } from './code-block.js';
 export type { CodeBlockProps } from './code-block.js';
 import { useSearchAnalytics } from './search-analytics.js';
@@ -83,6 +92,14 @@ import type { DocsAnchorClickEvent } from './search-activation.js';
 import { createDocsBreadcrumbItems } from './breadcrumbs.js';
 import type { DocsBreadcrumbItem } from './breadcrumbs.js';
 import { SearchClearIcon, SearchMagnifierIcon } from './search-icons.js';
+import { useSearchDialogLauncher } from './search-launcher.js';
+import {
+  defaultSearchShortcut,
+  getSearchShortcutLabel,
+  useApplePlatform,
+} from './search-shortcut.js';
+import type { DocsSearchShortcut } from './search-shortcut.js';
+export type { DocsSearchShortcut } from './search-shortcut.js';
 import {
   PageActionsChevronIcon,
   PageActionsCopyIcon,
@@ -878,6 +895,14 @@ export interface DocsSearchProps {
   limit?: number;
   popularLimit?: number;
   placeholder?: string;
+  /**
+   * Keyboard shortcut and the label shown on the trigger. Defaults to `mod+k`,
+   * shown as "⌘K" on Apple platforms and "Ctrl K" elsewhere. Pass `false` to
+   * remove both.
+   */
+  shortcut?: DocsSearchShortcut | false;
+  /** Badge for a result row. Defaults to the first tag. Return nothing to omit it. */
+  getResultBadge?: (record: DocsSearchResult) => ReactNode;
   onNavigate?: (href: string, result: DocsSearchResult) => void;
   onResultSelect?: (result: DocsSearchResult) => void;
   backdropSlotProps?: Record<string, unknown>;
@@ -4393,6 +4418,8 @@ export function DocsSearch(props: DocsSearchProps): ReactNode {
   );
   const visibleHeader = props.title != null;
   const styles = recipe({ visibleHeader });
+  const shortcut = props.shortcut ?? defaultSearchShortcut;
+  const applePlatform = useApplePlatform();
 
   if (!remoteRequesterRef.current) {
     remoteRequesterRef.current = createRemoteSearchRequester((state) => {
@@ -4442,49 +4469,18 @@ export function DocsSearch(props: DocsSearchProps): ReactNode {
     remoteContext,
   ]);
 
-  useEffect(() => {
-    const target = globalThis as unknown as {
-      addEventListener?: (
-        type: string,
-        listener: (event: DocsKeyboardEvent) => void,
-      ) => void;
-      removeEventListener?: (
-        type: string,
-        listener: (event: DocsKeyboardEvent) => void,
-      ) => void;
-    };
-
-    function onKeyDown(event: DocsKeyboardEvent) {
-      const isSearchShortcut =
-        event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
-
-      if (
-        !isSearchShortcut ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.altKey ||
-        event.shiftKey
-      ) {
-        return;
-      }
-
-      if (!searchAvailable) {
-        return;
-      }
-
-      event.preventDefault();
-      const document = (
-        globalThis as unknown as {
-          document?: { activeElement: typeof returnFocusRef.current };
-        }
-      ).document;
-      if (!open) returnFocusRef.current = document?.activeElement ?? null;
+  useSearchDialogLauncher({
+    available: searchAvailable,
+    isOpen: open,
+    open: () => {
+      const { document } = globalThis as unknown as {
+        document?: { activeElement: typeof returnFocusRef.current };
+      };
+      returnFocusRef.current = document?.activeElement ?? null;
       setOpen(true);
-    }
-
-    target.addEventListener?.('keydown', onKeyDown);
-    return () => target.removeEventListener?.('keydown', onKeyDown);
-  }, [open, searchAvailable]);
+    },
+    shortcut,
+  });
 
   useEffect(() => {
     setActiveIndex(0);
@@ -4665,11 +4661,13 @@ export function DocsSearch(props: DocsSearchProps): ReactNode {
           mergeSlotStyleProps(styles.triggerLabel, props.triggerLabelSlotProps),
           labels.search,
         ),
-        createElement(
-          Kbd,
-          mergeSlotStyleProps(styles.shortcut, props.shortcutSlotProps),
-          '⌘K',
-        ),
+        shortcut
+          ? createElement(
+              Kbd,
+              mergeSlotStyleProps(styles.shortcut, props.shortcutSlotProps),
+              getSearchShortcutLabel(shortcut, applePlatform),
+            )
+          : null,
       ),
     ),
     createElement(
@@ -4798,6 +4796,9 @@ export function DocsSearch(props: DocsSearchProps): ReactNode {
                   ? results.map((record, index) =>
                       createElement(SearchResult, {
                         active: index === selectedIndex,
+                        badge: props.getResultBadge
+                          ? props.getResultBadge(record)
+                          : record.tags?.[0],
                         id: `${searchId}-result-${index}`,
                         index,
                         key: record.id,
@@ -5356,6 +5357,7 @@ export function Callout(props: CalloutProps): ReactNode {
 
 interface SearchResultProps {
   active: boolean;
+  badge: ReactNode;
   id: string;
   index: number;
   onActivate: () => void;
@@ -5432,7 +5434,7 @@ function SearchResult(props: SearchResultProps): ReactNode {
               )
             : null,
         ),
-        props.record.tags?.length
+        props.badge
           ? createElement(
               Badge,
               {
@@ -5442,7 +5444,7 @@ function SearchResult(props: SearchResultProps): ReactNode {
                   props.resultBadgeSlotProps,
                 ),
               },
-              props.record.tags[0],
+              props.badge,
             )
           : null,
       ),
