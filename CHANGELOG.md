@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### 🚀 Features
+
+- **chakra:** add `DocsSearchProvider` and `useDocsSearch()`, so any component
+  can open the search dialog with `open()`. Searches inside a provider share one
+  keyboard listener.
+- **chakra:** add `getResultBadge` to choose a search result's badge. It still
+  defaults to the first tag.
+- **chakra:** show the search shortcut as “Ctrl K” on platforms other than
+  Apple's, and add a `shortcut` prop to change or remove it.
+
+### 🩹 Fixes
+
+- **chakra:** stop a repeated search shortcut from opening a second dialog when
+  a page renders more than one `DocsSearch`.
+
 ## 0.3.0 (2026-10-04)
 
 ### 🚀 Features

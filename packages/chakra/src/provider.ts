@@ -6,3 +6,8 @@ export type {
   DocsComponentProps,
   DocsLabels,
 } from './index.js';
+export { DocsSearchProvider, useDocsSearch } from './search-launcher.js';
+export type {
+  DocsSearchControls,
+  DocsSearchProviderProps,
+} from './search-launcher.js';

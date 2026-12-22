@@ -245,6 +245,38 @@ performs no SSR fetches or search analytics, and is skipped with curated
 scope, or limit changes. Remount with a context-specific `key` when auth/tenant
 context changes invisibly to these props. Only ship authorized suggestions.
 
+To open search from another button, wrap the app in `DocsSearchProvider` and
+call `useDocsSearch().open()`. Render one `DocsSearch`, for example in your
+header; it supplies the dialog:
+
+```tsx
+import {
+  DocsSearch,
+  DocsSearchProvider,
+  useDocsSearch,
+} from '@chakra-docs/chakra';
+
+function SearchButton() {
+  const { open } = useDocsSearch();
+  return <button onClick={open}>Search the docs</button>;
+}
+
+<DocsSearchProvider>
+  <DocsSearch records={manifest.search} />
+  <SearchButton />
+</DocsSearchProvider>;
+```
+
+`DocsSearchProvider` is optional: `DocsSearch` works the same without it. It is
+a component, unrelated to the `DocsSearchProvider` function type in
+`@chakra-docs/search` that describes the `searchProvider` prop.
+
+The trigger shows “⌘K” on Apple platforms and “Ctrl K” elsewhere. Pass
+`shortcut="mod+shift+f"`, `shortcut="/"`, or another `DocsSearchShortcut` to
+change both the key and its label, or `shortcut={false}` to remove both. Each
+result's badge is its first tag; pass `getResultBadge={(record) => ...}` to show
+something else, or return nothing to omit it.
+
 ### Configuration
 
 `DocsProvider` accepts a `ChakraDocsConfig` (`config` prop) that is merged down the tree and read via `useDocsConfig()`:
@@ -466,7 +498,8 @@ const sidebarRecipe = {
 - `DocsMobileNavigation` — compound hamburger/drawer navigation with `Root`, `Trigger`, `Content`, `Header`, `Title`, `CloseTrigger`, `Search`, `Body`, and `Sidebar` parts. The default root composition handles focus, Escape, outside interaction, scroll containment, active-path expansion, route-change closing, and close-on-selection. Use the parts to replace any visual region while retaining the shared state and accessibility behavior.
 - `DocsTableOfContents` — sticky "On this page" list that tracks the active heading on scroll and smooth-scrolls on click. The active section uses a square `activeIndicator` slot, which can be overridden in the theme or with `activeIndicatorSlotProps`.
 - `DocsMobileTableOfContents` — disclosure-based mobile heading navigation using the same active-heading and scroll-offset behavior. `DocsLayout` includes it by default when headings are provided; pass `mobileToc={false}` to opt out or `indicator` to replace the default disclosure glyph.
-- `DocsSearch` — Cmd/Ctrl+K search dialog with a compact search field, built-in magnifier, accessible query clearing, keyboard navigation, popular/default results, and collection scoping. The visible header is omitted by default; pass `title` to render it while the dialog always retains an accessible name. Pass `records` for synchronous local search or `searchProvider` for remote search; the provider takes precedence when both are present. Remote mode sends `collectionId`/`collectionIds`, `limit`, and `popularLimit` to the server, loads popular results on open, debounces typed queries (`debounceMs`, default 150 ms), and aborts superseded requests. `onNavigate` handles both unmodified pointer selection and Enter-key activation; modified clicks retain normal browser behavior. Props: `records`, `searchProvider`, `title`, `debounceMs`, `collectionId`, `collectionIds`, `limit`, `popularLimit`, `placeholder`, `onNavigate`, `onResultSelect`, plus slot props including `inputGroupSlotProps`, `inputSlotProps`, `searchIconSlotProps`, and `clearTriggerSlotProps`.
+- `DocsSearch` — Cmd/Ctrl+K search dialog with a compact search field, built-in magnifier, accessible query clearing, keyboard navigation, popular/default results, and collection scoping. The visible header is omitted by default; pass `title` to render it while the dialog always retains an accessible name. Pass `records` for synchronous local search or `searchProvider` for remote search; the provider takes precedence when both are present. Remote mode sends `collectionId`/`collectionIds`, `limit`, and `popularLimit` to the server, loads popular results on open, debounces typed queries (`debounceMs`, default 150 ms), and aborts superseded requests. `onNavigate` handles both unmodified pointer selection and Enter-key activation; modified clicks retain normal browser behavior. Props: `records`, `searchProvider`, `title`, `debounceMs`, `collectionId`, `collectionIds`, `limit`, `popularLimit`, `placeholder`, `shortcut`, `getResultBadge`, `onNavigate`, `onResultSelect`, plus slot props including `inputGroupSlotProps`, `inputSlotProps`, `searchIconSlotProps`, and `clearTriggerSlotProps`.
+- `DocsSearchProvider` — optional wrapper that shares one search dialog and one keyboard listener, so `useDocsSearch().open()` can open search from any component inside it. Also exported from `@chakra-docs/chakra/provider`.
 - `DocsVersionSelect` — labeled native select for switching collections/versions. Props: `collections` or `options`, `value`/`defaultValue`, `onValueChange`, `includeAll`, `allValue`, `allLabel`, `label`, `labelHidden`, plus slot props.
 - `DocsPagination` — previous/next links derived from the flattened nav and the current `page.route`. Props: `nav`, `page`.
 - `MarkdownContent` — CommonMark/GFM renderer powered by `react-markdown` and `remark-gfm`, with no Postkit dependency. Supports h1–h6 and Setext headings, nested/ordered/task lists, emphasis, strikethrough, reference links, autolinks, images, footnotes, thematic/hard breaks, responsive tables, quotes rendered as `Callout`, and fenced/indented code rendered as `CodeBlock`. Heading anchors agree with filesystem manifests and section search. Raw HTML/JSX is escaped; executable MDX and directives require a separate renderer. Unsafe link/image URLs are omitted. Props include `source`, `headingPermalinks`, `getHeadingHref`, `codeBlockProps`, `tableLabel`, and slot props. Tables scroll horizontally in a labelled, keyboard-focusable region. Style them through `tableContainer`, `table`, `tableHead`, `tableBody`, `tableRow`, `tableHeader`, and `tableCell` recipe slots or corresponding `*SlotProps`. Images, separators and task checkboxes expose `image`, `separator`, and `taskCheckbox` slots.
@@ -491,6 +524,7 @@ Callouts have a transparent background, the host's `fg` text/icon color, and a 1
 ### Hooks and helpers
 
 - `useDocsConfig()` — read the merged `ChakraDocsConfig` (with default labels applied).
+- `useDocsSearch()` — return `open()`, which opens the search dialog in the nearest `DocsSearchProvider`. Throws outside a provider.
 - `useDocsPreferences()` / `useDocsPreference(id)` — read and update all preferences or one declared dimension.
 - `createDocsLocalPreferenceStorage(options?)` — create the local-storage adapter used by `storage="local"`.
 - `createDocsVersionOptions(collections)` — map collections to `DocsVersionOption[]`.
@@ -499,7 +533,7 @@ Callouts have a transparent background, the host's `fg` text/icon color, and a 1
 
 ### Types
 
-`ChakraDocsConfig`, `ChakraDocsIcons`, `ChakraDocsPageActionsConfig`, `DocsPageActionsIcons`, `DocsPageActionsPreset`, `DocsPageActionsVariant`, `DocsLabels`, `DocsAnalyticsCallbacks`, `DocsLinkProps`, `DocsLinkComponent`, `DocsComponentProps`, `DocsLayoutProps`, `DocsArticleProps`, `DocsBreadcrumbsProps`, `DocsBreadcrumbItem`, `DocsPageActionsRootProps`, `DocsPageActionsSize`, `DocsPageActionProps`, `DocsPageActionsMenuProps`, `DocsPageActionsSubmenuProps`, `DocsPageActionsGroupProps`, `DocsPageActionsSeparatorProps`, `DocsPageActionsOpenChangeDetails`, `DocsPageActionsPositioning`, `DocsPageActionsPlacement`, `DocsHeadingPermalinkProps`, `DocsPageFeedbackRootProps`, `DocsPageFeedbackValue`, `DocsPageFeedbackSubmitDetails`, `DocsCardsRootProps`, `DocsCardProps`, `DocsStepsRootProps`, `DocsStepProps`, `DocsTabsRootProps`, `DocsTabsValuePartProps`, `DocsPreferencesRootProps`, `DocsPreferenceSelectProps`, `DocsPreferenceWhenProps`, `DocsPreferenceDefinition`, `DocsPreferenceStorage`, `DocsPreferenceValues`, `DocsPreferenceChangeEvent`, `DocsApiTableProps`, `DocsApiTableItem`, `DocsBadgeProps`, `DocsSidebarProps`, `DocsSidebarDefaultExpanded`, `DocsMobileNavigationRootProps`, `DocsMobileNavigationTriggerProps`, `DocsMobileNavigationContentProps`, `DocsMobileNavigationPartProps`, `DocsMobileNavigationCloseTriggerProps`, `DocsMobileNavigationSidebarProps`, `DocsMobileNavigationOpenChangeDetails`, `DocsTableOfContentsProps`, `DocsMobileTableOfContentsProps`, `DocsSearchProps`, `DocsVersionSelectProps`, `DocsVersionOption`, `CalloutProps`, `CodeBlockProps`, `MarkdownContentProps`, `ChakraDocsLayoutConfig`, `ChakraDocsStickyTop`, `ChakraDocsCodeBlockConfig`, `ChakraDocsCodeBlockAdapter`, `ChakraDocsCodeBlockHighlighter`, and related code block types.
+`ChakraDocsConfig`, `ChakraDocsIcons`, `ChakraDocsPageActionsConfig`, `DocsPageActionsIcons`, `DocsPageActionsPreset`, `DocsPageActionsVariant`, `DocsLabels`, `DocsAnalyticsCallbacks`, `DocsLinkProps`, `DocsLinkComponent`, `DocsComponentProps`, `DocsLayoutProps`, `DocsArticleProps`, `DocsBreadcrumbsProps`, `DocsBreadcrumbItem`, `DocsPageActionsRootProps`, `DocsPageActionsSize`, `DocsPageActionProps`, `DocsPageActionsMenuProps`, `DocsPageActionsSubmenuProps`, `DocsPageActionsGroupProps`, `DocsPageActionsSeparatorProps`, `DocsPageActionsOpenChangeDetails`, `DocsPageActionsPositioning`, `DocsPageActionsPlacement`, `DocsHeadingPermalinkProps`, `DocsPageFeedbackRootProps`, `DocsPageFeedbackValue`, `DocsPageFeedbackSubmitDetails`, `DocsCardsRootProps`, `DocsCardProps`, `DocsStepsRootProps`, `DocsStepProps`, `DocsTabsRootProps`, `DocsTabsValuePartProps`, `DocsPreferencesRootProps`, `DocsPreferenceSelectProps`, `DocsPreferenceWhenProps`, `DocsPreferenceDefinition`, `DocsPreferenceStorage`, `DocsPreferenceValues`, `DocsPreferenceChangeEvent`, `DocsApiTableProps`, `DocsApiTableItem`, `DocsBadgeProps`, `DocsSidebarProps`, `DocsSidebarDefaultExpanded`, `DocsMobileNavigationRootProps`, `DocsMobileNavigationTriggerProps`, `DocsMobileNavigationContentProps`, `DocsMobileNavigationPartProps`, `DocsMobileNavigationCloseTriggerProps`, `DocsMobileNavigationSidebarProps`, `DocsMobileNavigationOpenChangeDetails`, `DocsTableOfContentsProps`, `DocsMobileTableOfContentsProps`, `DocsSearchProps`, `DocsSearchShortcut`, `DocsSearchProviderProps`, `DocsSearchControls`, `DocsVersionSelectProps`, `DocsVersionOption`, `CalloutProps`, `CodeBlockProps`, `MarkdownContentProps`, `ChakraDocsLayoutConfig`, `ChakraDocsStickyTop`, `ChakraDocsCodeBlockConfig`, `ChakraDocsCodeBlockAdapter`, `ChakraDocsCodeBlockHighlighter`, and related code block types.
 
 ## Help and contributing
 
